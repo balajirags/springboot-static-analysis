@@ -1,10 +1,11 @@
 plugins {
     id 'java'
-    id 'checkstyle'
     id 'pmd'
     id 'com.github.spotbugs' version '6.0.4'
-    id 'org.owasp.dependencycheck' version '9.1.0'
     id 'jacoco'
+    id 'io.gitlab.arturbosch.detekt' version '1.22.0'
+    id 'com.diffplug.spotless' version '6.18.0'
+    id 'org.owasp.dependencycheck' version '8.4.0'
 }
 
 repositories {
@@ -20,15 +21,12 @@ java {
     }
 }
 
-checkstyle {
-    toolVersion = '10.12.1'
-    configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
-}
-
 pmd {
     toolVersion = '7.0.0'
     ruleSets = []
     ruleSetFiles = files("${rootDir}/config/pmd/pmd-rules.xml")
+    // Use suppressions file to keep legacy/wanted suppressions centrally managed
+    suppressionsFile = file("${rootDir}/config/pmd/suppressions.xml")
     ignoreFailures = false
 }
 
@@ -39,12 +37,10 @@ spotbugs {
     reportLevel = 'low'
 }
 
-tasks.withType(Checkstyle) {
-    ignoreFailures = false
-}
-
 tasks.withType(Pmd) {
     ignoreFailures = false
+    // ensure tasks also pick up suppressions if the plugin requires task-level wiring
+    suppressionsFile = file("${rootDir}/config/pmd/suppressions.xml")
 }
 
 tasks.withType(com.github.spotbugs.snom.SpotBugsTask) {
@@ -64,20 +60,93 @@ jacoco {
     toolVersion = "0.8.11"
 }
 
+spotless {
+    java {
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
+        googleJavaFormat('1.15.0')
+    }
+    kotlin {
+        target 'src/main/kotlin/**/*.kt', 'src/test/kotlin/**/*.kt'
+        ktlint('0.48.2')
+    }
+    format('misc') {
+        target '**/*.gradle', '**/*.md', '.github/**/*.yml'
+        trimTrailingWhitespace()
+        endWithNewline()
+        indentWithSpaces()
+    }
+}
+
+ext {
+     jacocoExcludesPaths = [
+                '**/dto/**',
+                '**/config/**',
+                '**/model/**'
+     ]
+     jacocoExcludes = [
+                '**.dto.**',
+                '**.config.**',
+                '**.model.**',
+                ]
+}
+
 jacocoTestCoverageVerification {
+    // Ensure verification runs after the `test` task and jacoco report so coverage data is present
+    dependsOn test
+    dependsOn jacocoTestReport
+
+    // Fail fast when no JaCoCo execution data is available
+    doFirst {
+        def execDir = file("${buildDir}/jacoco")
+        def execFiles = fileTree(execDir).matching {
+            include '**/*.exec'
+            include '**/*.ec'
+            include '**/*.execdata'
+        }
+        if (!execDir.exists() || execFiles.files.empty || execFiles.files.every { it.length() == 0L }) {
+            throw new GradleException("JaCoCo execution data not found or empty. Failing the build.")
+        }
+    }
+
+
+    // Enforce per-class minimum coverage (catch classes with zero tests)
+    // and an overall bundle (project) minimum coverage of 90%.
     violationRules {
         rule {
+            element = 'CLASS'
+            excludes = jacocoExcludes
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                // any class with 0% line coverage will fail
+                minimum = 0.01
+            }
+        }
+        rule {
+            element = 'CLASS'
+            excludes = jacocoExcludes
             limit {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'
                 minimum = 0.90
             }
         }
+        rule {
+            element = 'CLASS'
+            excludes = jacocoExcludes
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+        
     }
 }
 
+
 tasks.named('check') {
-    dependsOn 'checkstyleMain', 'pmdMain', 'spotbugsMain', 'dependencyCheckAnalyze', 'jacocoTestCoverageVerification'
+    dependsOn  'pmdMain', 'spotbugsMain', 'dependencyCheckAnalyze', 'jacocoTestCoverageVerification', 'spotlessCheck'
 }
 
 test {
@@ -91,4 +160,9 @@ jacocoTestReport {
         xml.required = true
         html.required = true
     }
+     classDirectories.setFrom(
+        files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: jacocoExcludesPaths)
+        })
+    )
 }

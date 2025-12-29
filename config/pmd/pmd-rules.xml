@@ -11,15 +11,35 @@
     <rule ref="category/java/bestpractices.xml"/>
     <rule ref="category/java/codestyle.xml"/>
 
-    <rule ref="category/java/design.xml/ExcessiveMethodLength">
+   <rule ref="category/java/design.xml/NcssCount">
+    <properties>
+        <property name="methodReportLevel" value="30" />
+        <property name="classReportLevel" value="150" />
+        <property name="ncssOptions" value="" />
+    </properties>
+</rule>
+
+    <rule ref="category/java/design.xml/CyclomaticComplexity">
+    <properties>
+        <property name="classReportLevel" value="50" />
+        <property name="methodReportLevel" value="5" />
+        <property name="cycloOptions" value="" />
+    </properties>
+</rule>
+
+    <!-- Enforce additional categories to cover the rules mentioned: performance, unused code, security -->
+    <rule ref="category/java/performance.xml" />
+    <rule ref="category/java/unusedcode.xml" />
+    <rule ref="category/java/security.xml" />
+
+    <!-- Keep design and style checks (ncss already configured above) -->
+
+    <!-- Limit number of parameters per method -->
+    <rule ref="category/java/design.xml/TooManyParameters">
         <properties>
-            <property name="minimum" value="30"/>
+            <property name="max" value="4" />
         </properties>
     </rule>
 
-    <rule ref="category/java/design.xml/ExcessiveClassLength">
-        <properties>
-            <property name="minimum" value="150"/>
-        </properties>
-    </rule>
+<rule ref="category/java/design.xml/LawOfDemeter" />
 </ruleset>

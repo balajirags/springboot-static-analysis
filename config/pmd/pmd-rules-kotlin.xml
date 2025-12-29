@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<ruleset name="Custom PMD Rules - Kotlin"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0
+         https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+    <description>PMD ruleset for Kotlin files — mirrors Java rules and thresholds used in this repo.</description>
+
+    <rule ref="category/kotlin/errorprone.xml" />
+    <rule ref="category/kotlin/bestpractices.xml" />
+    <rule ref="category/kotlin/codestyle.xml" />
+
+    <rule ref="category/kotlin/design.xml/NcssCount">
+        <properties>
+            <property name="methodReportLevel" value="30" />
+            <property name="classReportLevel" value="150" />
+            <property name="ncssOptions" value="" />
+        </properties>
+    </rule>
+
+    <rule ref="category/kotlin/design.xml/CyclomaticComplexity">
+        <properties>
+            <property name="classReportLevel" value="50" />
+            <property name="methodReportLevel" value="5" />
+            <property name="cycloOptions" value="" />
+        </properties>
+    </rule>
+
+    <rule ref="category/kotlin/design.xml/LawOfDemeter" />
+
+    <!-- Broader categories to enforce the same principles as for Java -->
+    <rule ref="category/kotlin/performance.xml" />
+    <rule ref="category/kotlin/unusedcode.xml" />
+    <rule ref="category/kotlin/security.xml" />
+
+    <!-- Limit number of parameters per function/method -->
+    <rule ref="category/kotlin/design.xml/TooManyParameters">
+        <properties>
+            <property name="max" value="4" />
+        </properties>
+    </rule>
+
+    
+    <!-- Keep additional desirable checks -->
+    <rule ref="category/kotlin/bestpractices.xml/UnusedLocalVariable" />
+    <rule ref="category/kotlin/bestpractices.xml/UnusedPrivateField" />
+    <rule ref="category/kotlin/codestyle.xml/VariableNamingConventions" />
+
+</ruleset>

@@ -1,0 +1,49 @@
+#!/bin/sh
+# Pre-commit hook: run Spotless to format code and fail if formatting remains.
+set -e
+
+echo "[pre-commit] Running spotlessApply to auto-format..."
+./gradlew --no-daemon spotlessApply || {
+  echo "[pre-commit] spotlessApply failed" >&2
+  exit 1
+}
+
+echo "[pre-commit] Staging formatting changes..."
+git add -A
+
+echo "[pre-commit] Verifying formatting with spotlessCheck..."
+./gradlew --no-daemon spotlessCheck || {
+  echo "[pre-commit] spotlessCheck found issues that couldn't be auto-fixed. Please review formatting changes and re-run commit." >&2
+  git --no-pager diff --name-only
+  exit 1
+}
+
+echo "[pre-commit] Formatting OK. Proceeding with commit."
+ 
+# Run Talisman secret scan if available; attempt install if missing
+TALISMAN_CMD=""
+if command -v talisman >/dev/null 2>&1; then
+  TALISMAN_CMD="talisman"
+elif [ -x "$(pwd)/.githooks/tools/talisman" ]; then
+  TALISMAN_CMD="$(pwd)/.githooks/tools/talisman"
+else
+  echo "[pre-commit] Talisman not found; attempting to install to .githooks/tools..."
+  ./scripts/install-talisman.sh || {
+    echo "[pre-commit] Talisman installation failed; please install talisman manually or ensure detect-secrets is configured." >&2
+    exit 1
+  }
+  if [ -x "$(pwd)/.githooks/tools/talisman" ]; then
+    TALISMAN_CMD="$(pwd)/.githooks/tools/talisman"
+  fi
+fi
+
+if [ -n "$TALISMAN_CMD" ]; then
+  echo "[pre-commit] Running talisman scan..."
+  "$TALISMAN_CMD" --scan || {
+    echo "[pre-commit] Talisman detected potential secrets — commit blocked." >&2
+    exit 1
+  }
+  echo "[pre-commit] Talisman scan passed."
+fi
+
+exit 0

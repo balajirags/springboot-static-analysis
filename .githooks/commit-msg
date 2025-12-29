@@ -1,0 +1,31 @@
+#!/bin/sh
+# Commit-msg hook: enforce commit message format: [JIRA-123][devename] - Message
+set -e
+
+MSG_FILE="$1"
+if [ -z "$MSG_FILE" ]; then
+  echo "commit-msg hook: missing message file" >&2
+  exit 1
+fi
+
+FIRST_LINE=$(sed -n '1p' "$MSG_FILE" | tr -d '\r')
+
+# Pattern: [PROJECT-123][devename] - Message
+# Project key: uppercase letters/numbers with hyphen and digits (e.g., ABC-123)
+# Dev name: letters, numbers, dot, underscore, hyphen
+PATTERN='^\[[A-Z][A-Z0-9]+-[0-9]+\]\[[a-zA-Z0-9._-]+\]\s*-\s*.+$'
+
+echo "$FIRST_LINE" | grep -Eq "$PATTERN"
+if [ $? -eq 0 ]; then
+  exit 0
+fi
+
+cat <<'EOF' >&2
+ERROR: Commit message must match the pattern: [JIRA-123][devname] - Message
+Examples:
+  [PROJECT-123][john] - Fix NPE in FooService
+  [APP-42][alice.s] - Add new healthcheck
+
+If you prefer richer linting, install gitlint: pip3 install gitlint
+EOF
+exit 1

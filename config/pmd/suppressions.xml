@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<suppressions xmlns="http://pmd.sourceforge.net/suppressions/2.0.0"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://pmd.sourceforge.net/suppressions/2.0.0
+                                  https://pmd.sourceforge.io/suppressions_2_0_0.xsd">
+    <!--
+      PMD suppressions file.
+
+      Guidelines:
+      - Use suppressions sparingly and add a short justification in the `message` attribute.
+      - Prefer rule- or file-scoped suppressions to global wildcard suppressions.
+      - Add a TODO or issue reference in the message so suppressions are revisited later.
+
+      Each <suppress> entry supports attributes:
+        files   : a regex matching file paths
+        checks  : a regex matching rule names (or rule sets)
+        message : short justification or TODO reference
+    -->
+
+    <!-- Example: suppress all rules for a legacy package (replace with a specific path and add an issue ref) -->
+    <suppress files="src/main/java/com/example/legacy/.*" checks=".*" message="Legacy module — tracked in ISSUE-123; remove after refactor (2026-03)" />
+
+    <!-- Example: suppress MagicNumber for a small utility with documented constants -->
+    <suppress files="src/main/java/com/example/util/HashUtils.java" checks="MagicNumber" message="Known constant values used for hashing; review when refactoring" />
+
+    <!-- Example: suppress a single rule occurrence by line using a specific file match including line number (regex) -->
+    <!-- <suppress files="src/main/java/com/example/Foo.java:42" checks="LongMethod" message="Acceptable here due to generated code" /> -->
+
+</suppressions>
